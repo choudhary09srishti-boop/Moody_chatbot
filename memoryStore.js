@@ -1,41 +1,11 @@
 // memoryStore.js
-// Base memory: in-process Map (resets on server restart)
-// Bonus long-term memory: JSON file on disk (survives server restarts)
+// Stores chat history for each session in memory
+// Each session is identified by a unique session ID
 
-const fs = require('fs');
-const path = require('path');
+const sessions = new Map(); // { sessionId -> [ {role, content}, ... ] }
+const MAX_MESSAGES = 20;    // How many messages to remember per session
 
-const MAX_MESSAGES = 20;
-const MEMORY_FILE = path.join(__dirname, 'memory.json');
-
-// Load memory from disk safely
-function loadMemory() {
-  try {
-    const data = fs.readFileSync(MEMORY_FILE, 'utf-8');
-    const parsed = JSON.parse(data);
-    return new Map(Object.entries(parsed));
-  } catch (err) {
-    // File does not exist yet or is corrupted — start fresh
-    return new Map();
-  }
-}
-
-// Save memory to disk safely
-function saveMemory(sessions) {
-  try {
-    const obj = {};
-    sessions.forEach((value, key) => {
-      obj[key] = value;
-    });
-    fs.writeFileSync(MEMORY_FILE, JSON.stringify(obj, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('Memory save failed:', err.message);
-  }
-}
-
-// Load on startup
-const sessions = loadMemory();
-
+// Get chat history for a session (creates empty history if new session)
 function getHistory(sessionId) {
   if (!sessions.has(sessionId)) {
     sessions.set(sessionId, []);
@@ -43,16 +13,16 @@ function getHistory(sessionId) {
   return sessions.get(sessionId);
 }
 
+// Add a new message to the session history
+// Automatically trims oldest messages if limit is exceeded
 function addMessage(sessionId, role, content) {
   const history = getHistory(sessionId);
   history.push({ role, content });
 
+  // Keep only the last MAX_MESSAGES messages
   if (history.length > MAX_MESSAGES) {
     history.splice(0, history.length - MAX_MESSAGES);
   }
-
-  // Save to disk after every message
-  saveMemory(sessions);
 }
 
 module.exports = { getHistory, addMessage };
