@@ -38,7 +38,7 @@ app.post('/chat', async (req, res) => {
   try {
     // Call Groq API with system prompt + full conversation history
     const response = await groq.chat.completions.create({
-      model:'llama-3.3-70b-versatile',
+      model: 'llama-3.3-70b-versatile',
       messages: [
         { role: 'system', content: systemPrompt },
         ...history
@@ -54,7 +54,7 @@ app.post('/chat', async (req, res) => {
     res.json({ reply });
 
   } catch (error) {
-    console.error('FULL ERROR:', error);
+    console.error('Groq API error:', error.message);
     res.status(500).json({ error: 'Something went wrong. Try again.' });
   }
 });
