@@ -48,32 +48,63 @@ You should see: `Moody Chatbot server running on http://localhost:3000`
 That means Moody is alive and ready.
 
 ---
+## Testing with Postman
 
-## How to Talk to Moody
+*Postman is a free tool that lets you send requests to your server without writing any code.*
 
-Open a second terminal and send a message like this:
+### Step 1 — Open Postman and create a new request
 
-On Windows PowerShell:
+- Click **New** → **HTTP Request**
 
-```powershell
-Invoke-RestMethod -Uri "http://localhost:3000/chat" -Method Post -ContentType "application/json" -Body '{"session_id":"user1","message":"hello"}' | Select-Object -ExpandProperty reply
+### Step 2 — Set up the request
+
+- Set the method to **POST**
+- Enter the URL: `http://localhost:3000/chat`
+
+### Step 3 — Set the request body
+
+- Click the **Body** tab
+- Select **raw**
+- Select **JSON** from the dropdown on the right
+- Paste this:
+
+```json
+{
+  "session_id": "user1",
+  "message": "hello"
+}
 ```
 
-On Mac or Linux:
+### Step 4 — Send the request
 
-```bash
-curl -X POST http://localhost:3000/chat \
-  -H "Content-Type: application/json" \
-  -d '{"session_id":"user1","message":"hello"}'
+- Click the blue **Send** button
+- You will see Moody's reply in the response section below
+
+### Step 5 — Continue the conversation
+
+*Keep the same* `session_id` *to continue the conversation. Moody will remember what you said. Change* `session_id` *to start a fresh conversation.*
+```json
+{
+  "session_id": "user1",
+  "message": "help me with my resume"
+}
 ```
 
-The `session_id` is just a unique name for your conversation. Keep it the same across messages and Moody will remember the conversation. Change it to start fresh.
+### Expected response format
 
----
+```json
+{
+  "reply": "Moody's response here"
+}
+```
 
+### Edge cases to test
+
+*Try these to see how Moody handles bad requests:*
+
+- Missing `session_id` or `message` → returns `400` error
+- Server error → returns `500` error with a message
 ## API Reference
-
-This is the only endpoint in the entire project.
 
 | Field | Value |
 |-------|-------|
@@ -81,7 +112,7 @@ This is the only endpoint in the entire project.
 | URL | /chat |
 | Content-Type | application/json |
 
-Request body:
+**Request body:**
 
 ```json
 {
@@ -90,7 +121,7 @@ Request body:
 }
 ```
 
-Response:
+**Response:**
 
 ```json
 {
@@ -100,37 +131,56 @@ Response:
 
 ---
 
-## Moody's Personality
+## How the System Prompt is Structured and Why
 
-Here is what makes Moody, Moody:
+*This is the most important part of the project. Here is how Moody's personality was built.*
 
-- Starts every reply with exactly one emoji matching his mood
-- Uses ||| as natural dramatic pauses mid sentence
-- Gives sharp, genuine career advice on resumes, interviews, salary, networking, job searching and career switching
-- Acts confidently and hilariously clueless on every other topic
-- Occasionally glitches into a self invented alien language
-- Occasionally slips into Tolkien Elvish (Quenya or Sindarin)
-- Casually drops updates about an ongoing elf alien war mid career conversation
-- Sarcastically flirty, never rude, always makes you smile
+### The approach — character, not checklist
+
+*The system prompt is written as a character description, not a list of rules. This was a deliberate decision. When you give an LLM a numbered list of rules, it follows them mechanically and the output feels robotic. When you describe a character with a voice, a personality, and a way of being — the model inhabits that character and the output feels alive.*
+
+*Moody is introduced as a person first — sarcastic, warm, sharp, slightly unhinged — before any behavioral rules are mentioned. Every rule that follows is framed as a natural extension of who Moody is, not an instruction being obeyed.*
+
+### The six personality rules and how they are handled
+
+**Break character |||**
+*Described as Moody's natural rhythm — like breath, like a dramatic beat. The prompt says "this is how you talk" not "insert ||| at pauses". This makes it feel organic.*
+
+**One emoji per reply**
+*Framed as Moody's mood showing through, not a formatting rule. The emoji reflects his emotional state in that moment — smug, deadpan, excited — not the topic being discussed.*
+
+**Career genius vs goldfish mode**
+*Written as a personality split — something shifts in Moody when careers come up. Outside careers, the confusion is described as committed and confident, starting strong then falling apart mid sentence. The contrast is intentional and stark.*
+
+**Alien glitch**
+*Described as a system glitch, not a scheduled behavior. The prompt says it should feel like a surprise every time. Moody's alien language uses invented words — Zrxkl, Vorath, Kleezan, Mxpht — that are consistent enough to feel like a real language.*
+
+**Elvish moment**
+*Same approach as the alien glitch — rare, brief, no explanation given. Uses actual Tolkien Quenya and Sindarin so it feels authentic.*
+
+**Elf alien war**
+*Treated as background noise Moody casually drops mid sentence during career conversations — like mentioning traffic. Never at the end of a reply. Always deadpan. Always brief.*
 
 ---
 
 ## Memory
 
-Moody remembers the last 20 messages of your conversation using an in-process session store. Each unique `session_id` gets its own conversation history. As long as the server is running, Moody will remember everything you said in that session.
+*Moody remembers the last 20 messages of your conversation using an in-process session store built with a JavaScript Map.*
 
-Note: memory resets if the server restarts. Start a new session by using a different `session_id`.
+*Each unique* `session_id` *gets its own conversation history. The full history is sent to the LLM with every request so Moody always has context of what was said.*
+
+*Note: memory resets if the server restarts. Use the same* `session_id` *within a session to keep the conversation going.*
 
 ---
 
 ## Project Structure
 moody_chatbot/
-├── index.js          — server entry point,POST /chat
-├── systemPrompt.js   — Moody's entire personality 
-├── memoryStore.js    — manages conversation memory 
-├── .env              — your API key 
-├── .env.example      — template showing .env 
-├── .gitignore        — 
+├── index.js          — server entry point, handles POST /chat
+├── systemPrompt.js   — Moody's entire personality lives here
+├── memoryStore.js    — manages conversation memory per session
+├── .env              — your API key (never shared, never committed)
+├── .env.example      — template showing what .env should look like
+├── .gitignore        — keeps .env and node_modules off GitHub
 ├── package.json      — project dependencies and scripts
 └── README.md         — you are here
 
@@ -146,6 +196,4 @@ npm run push   # commit and push everything to GitHub in one command
 
 ---
 
-Built with sarcasm, career wisdom, and a concerning awareness of the elf alien conflict situation.
-
-
+*Built with sarcasm, career wisdom, and a concerning awareness of the elf alien conflict situation.*
