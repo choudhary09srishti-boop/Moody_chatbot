@@ -10,7 +10,7 @@ Make sure these are installed on your computer before anything else.
 
 - Node.js — download from nodejs.org (click the LTS version)
 - Git — download from git-scm.com
-- A code editor — we recommend VS Code
+- A code editor — recommend VS Code
 - A free Groq API key — sign up at console.groq.com, go to API Keys, create one and copy it
 
 ---
